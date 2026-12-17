@@ -1,39 +1,37 @@
 // GET /api/series?res=5m   -> { metric, resolucion, quality, serie: Point[] }
-// Sirve las series procesadas al frontend. Lee del disco empaquetado en la función.
-// Resoluciones válidas: 10s, 1m, 5m, 1h. Default 5m (equilibrio peso/detalle).
+// Sirve las series procesadas al frontend. Los JSON se importan como módulos para
+// que Vercel los empaquete dentro del bundle de la función serverless (leer del
+// disco con rutas relativas no es fiable en el entorno serverless).
+// Resoluciones válidas: 1m, 5m, 1h. Default 5m (equilibrio peso/detalle).
+// 10s (1.5 MB) se omite a propósito del bundle de la función.
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { METRIC } from "../src/shared/metric.ts";
+import series1m from "../data/processed/series-1m.json" with { type: "json" };
+import series5m from "../data/processed/series-5m.json" with { type: "json" };
+import series1h from "../data/processed/series-1h.json" with { type: "json" };
+import quality from "../data/processed/quality.json" with { type: "json" };
 
-const RESOLUCIONES = new Set(["10s", "1m", "5m", "1h"]);
-const DIR = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "data",
-  "processed"
-);
+const SERIES: Record<string, unknown> = {
+  "1m": series1m,
+  "5m": series5m,
+  "1h": series1h,
+};
 
 export default async function handler(req: any, res: any) {
   try {
     const url = new URL(req.url, "http://local");
     const resolucion = String(url.searchParams.get("res") ?? "5m");
-    if (!RESOLUCIONES.has(resolucion)) {
+    const serie = SERIES[resolucion];
+    if (!serie) {
       res.statusCode = 400;
       res.setHeader("content-type", "application/json");
       res.end(
         JSON.stringify({
-          error: `Resolución inválida. Usa una de: ${[...RESOLUCIONES].join(", ")}`,
+          error: `Resolución inválida. Usa una de: ${Object.keys(SERIES).join(", ")}`,
         })
       );
       return;
     }
-
-    const [serieRaw, qualityRaw] = await Promise.all([
-      readFile(path.join(DIR, `series-${resolucion}.json`), "utf8"),
-      readFile(path.join(DIR, "quality.json"), "utf8"),
-    ]);
 
     res.statusCode = 200;
     res.setHeader("content-type", "application/json");
@@ -42,8 +40,8 @@ export default async function handler(req: any, res: any) {
       JSON.stringify({
         metric: METRIC,
         resolucion,
-        quality: JSON.parse(qualityRaw),
-        serie: JSON.parse(serieRaw),
+        quality,
+        serie,
       })
     );
   } catch (err) {

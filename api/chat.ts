@@ -10,10 +10,6 @@
 // Honestidad (DECISIONS D3): si no hay key, fuente="respaldo". Si el modelo
 // falla, se cae al respaldo y se marca "respaldo". El modelo NUNCA calcula.
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { CATALOGO, ejecutarTool } from "../src/ai/tools.ts";
 import { RulesProvider } from "../src/ai/rulesProvider.ts";
 import { GeminiProvider } from "../src/ai/geminiProvider.ts";
@@ -25,27 +21,16 @@ import type {
   Provider,
 } from "../src/ai/types.ts";
 import { crearSharedTools } from "./_sharedAdapter.ts";
+import serie5m from "../data/processed/series-5m.json" with { type: "json" };
+import quality from "../data/processed/quality.json" with { type: "json" };
 
 const MAX_MSG = 500; // límite de entrada
-const RES_SERIE = "5m"; // resolución usada por el chat (agregada, liviana)
 
-const DIR = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "data",
-  "processed"
-);
-
-let cache: { serie: Point[]; gaps: any[] } | null = null;
-async function cargarDatos() {
-  if (cache) return cache;
-  const [serieRaw, qualityRaw] = await Promise.all([
-    readFile(path.join(DIR, `series-${RES_SERIE}.json`), "utf8"),
-    readFile(path.join(DIR, "quality.json"), "utf8"),
-  ]);
-  cache = { serie: JSON.parse(serieRaw), gaps: JSON.parse(qualityRaw).gaps ?? [] };
-  return cache;
-}
+// Datos embebidos como módulos: Vercel los empaqueta en el bundle de la función
+// (leer del disco con rutas relativas no es fiable en serverless). El chat usa la
+// serie de 5m (agregada, liviana).
+const SERIE = serie5m as unknown as Point[];
+const GAPS: any[] = (quality as any).gaps ?? [];
 
 function leerCuerpo(req: any): Promise<string> {
   if (typeof req.body === "string") return Promise.resolve(req.body);
@@ -89,9 +74,8 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { serie, gaps } = await cargarDatos();
-    const shared = crearSharedTools(gaps);
-    const respuesta = await responder(message, body.contexto, serie, shared);
+    const shared = crearSharedTools(GAPS);
+    const respuesta = await responder(message, body.contexto, SERIE, shared);
     res.statusCode = 200;
     res.end(JSON.stringify(respuesta));
   } catch (err) {
