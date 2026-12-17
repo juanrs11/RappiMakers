@@ -48,6 +48,27 @@ export default function App() {
   const diaSemana = useMemo(() => partesBogota(desde + 43_200_000).diaSemana, [desde]);
   const banda = useMemo(() => perfilTipico(serie("1h"), diaSemana, GAPS), [diaSemana]);
 
+  // Indicadores derivados (de datos ya calculados, sin tocar backend):
+  // - valle: mínimo del día excluyendo vaciados (mismo criterio que el promedio).
+  // - deltaTipico: promedio del día vs. mediana diaria típica del mismo día de semana.
+  const extra = useMemo(() => {
+    let valle: { ts: number; valor: number } | null = null;
+    for (const [ts, v] of enRango) {
+      if (!valle || v < valle.valor) valle = { ts, valor: v };
+    }
+    // ¿Cuántos días del mismo día de semana hay en la muestra? Si solo hay uno
+    // (el actual), el "típico" se compara consigo mismo y daría 0% engañoso.
+    const mismosDias = dias.filter((d) => partesBogota(rangoDelDia(d)[0] + 43_200_000).diaSemana === diaSemana).length;
+    const medianas = banda.map((b) => b.mediana).filter((m) => m > 0);
+    const tipicoDiario = medianas.length ? medianas.reduce((a, b) => a + b, 0) / medianas.length : null;
+    const deltaTipico =
+      mismosDias >= 2 && tipicoDiario && tipicoDiario > 0 && k.promedio != null
+        ? ((k.promedio - tipicoDiario) / tipicoDiario) * 100
+        : null;
+    const amplitud = k.pico && valle ? k.pico.valor - valle.valor : null;
+    return { valle, deltaTipico, amplitud };
+  }, [enRango, banda, k, dias, diaSemana]);
+
   // modo guardia: barre el día en ~30s
   useEffect(() => {
     if (!guardia || !enRango.length) {
@@ -203,7 +224,7 @@ export default function App() {
             <span><i className="sw sw-hueco" /> sin señal (hueco, no se interpola)</span>
           </div>
 
-          <KpisRow k={k} />
+          <KpisRow k={k} extra={extra} />
         </section>
 
         <Copilot contexto={contexto} onAccion={aplicarAccion} />

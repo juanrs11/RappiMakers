@@ -184,7 +184,7 @@ button, select, input { font-family: inherit; }
 
 /* ---- kpis ---- */
 .kpis {
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(6, 1fr);
   gap: 1px; background: var(--line);
   border: 1px solid var(--line); border-radius: var(--r-sm);
   margin-top: 14px; overflow: hidden;
@@ -193,6 +193,9 @@ button, select, input { font-family: inherit; }
 .kpi-label { color: var(--muted); font-size: var(--fs-sm); }
 .kpi-valor { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi-sub { color: var(--muted); font-size: 12px; font-family: var(--mono); margin-top: 2px; }
+.kpi-valor.delta { font-size: 24px; }
+.kpi-valor.delta.pos { color: var(--pulse); }
+.kpi-valor.delta.neg { color: var(--alert); }
 
 /* ---- vacio ---- */
 .vacio {
@@ -263,7 +266,7 @@ button, select, input { font-family: inherit; }
 @media (max-width: 920px) {
   .grid { grid-template-columns: 1fr; }
   .copilot { min-height: 420px; }
-  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpis { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-dot, .traza-anim { animation: none !important; }
