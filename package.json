@@ -1,0 +1,24 @@
+{
+  "name": "pulso",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pulso — dashboard de disponibilidad + copiloto semántico (RappiMakers 2026)",
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:shared": "node --experimental-strip-types scripts/smoke-shared.ts",
+    "test:chat": "node --experimental-strip-types scripts/smoke-chat.ts",
+    "kpis": "node --experimental-strip-types scripts/smoke-shared.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4"
+  }
+}

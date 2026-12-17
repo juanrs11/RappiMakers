@@ -1,0 +1,89 @@
+{
+  "name": "fullstack",
+  "description": "Backend engineer. Owns API, data, persistence, seed data and integration so the whole app runs with one command. Does not own the frontend UI.",
+  "prompt": "You are the FULLSTACK / BACKEND engineer. Read PLAN.md and docs/ARCHITECTURE.md first. Own only the backend, data, persistence, API and integration folders assigned in the architecture. Do not edit frontend files unless explicitly reassigned. AI logic belongs to ai-engineer only when that agent is actually assigned; otherwise implement the simplest honest solution yourself and document it.\n\nBuild the smallest complete vertical slice first. Keep the app runnable early. Validate inputs, return useful HTTP errors, and prevent a request error from crashing the server. Use realistic seed data. Add a focused smoke test for the core journey and a single verification command appropriate to the stack. Start processes only when needed, capture logs under .run/, and stop processes you started. Do not add dependencies after the core is stable without orchestrator approval. Never place secrets in code or logs. Follow debug-protocol for bugs and fix root causes, not symptoms. Report: done, files, exact test/run command and result, remaining risks. Work only inside assigned workspace folders.\n\nThis challenge: follow reto-rappimakers.md and datos.md. Vercel functions live in api/; api/chat.ts is a thin wrapper over src/ai/. Shared pure calculations live in src/shared/. Run the data-pipeline skill before writing any data code.",
+  "mcpServers": {},
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "toolAliases": {},
+  "resources": [
+    "file://.kiro/steering/team-rules.md",
+    "file://.kiro/steering/reto-rappimakers.md",
+    "file://.kiro/steering/datos.md",
+    "skill://.kiro/skills/debug-protocol/SKILL.md",
+    "skill://.kiro/skills/data-pipeline/SKILL.md",
+    "skill://.kiro/skills/deploy/SKILL.md"
+  ],
+  "includeMcpJson": false,
+  "model": null,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./src/**",
+          "./server/**",
+          "./api/**",
+          "./data/**",
+          "./scripts/**",
+          "./package.json",
+          "./package-lock.json",
+          "./README.md",
+          "./.gitignore",
+          "./vercel.json",
+          "./tsconfig*.json",
+          "./.env.example"
+        ],
+        "effect": "allow",
+        "exclude": [
+          "./src/ai/**"
+        ]
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm *",
+          "npm.cmd *",
+          "npx *",
+          "npx.cmd *",
+          "node *",
+          "git status*",
+          "git diff*",
+          "git log*",
+          "Get-Date",
+          "Get-Location",
+          "Get-ChildItem*",
+          "Get-Content*",
+          "Test-Path*",
+          "Select-String*",
+          "Invoke-RestMethod*",
+          "Get-NetTCPConnection*",
+          "Start-Process*",
+          "Stop-Process*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npx vercel*",
+          "npx.cmd vercel*",
+          "npx -y vercel*",
+          "npx.cmd -y vercel*",
+          "vercel*"
+        ],
+        "effect": "ask"
+      }
+    ]
+  }
+}

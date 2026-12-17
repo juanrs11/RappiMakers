@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.run/
+dist/
+.vercel/
+*.log
+
+# Datos crudos y enunciado: no van al repo del producto (ya procesados en data/processed/)
+data/raw/
+*.docx.pdf
