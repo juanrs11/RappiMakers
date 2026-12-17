@@ -163,6 +163,14 @@ button, select, input { font-family: inherit; }
 .pico-dot { fill: var(--ink); }
 .cabezal { stroke: var(--alert); stroke-width: 1.5; }
 
+/* hover: guía vertical, punto y tooltip con el valor exacto */
+.hover-line { stroke: var(--ink); stroke-width: 1; opacity: 0.35; stroke-dasharray: 3 3; }
+.hover-dot { fill: var(--pulse); stroke: var(--bg); stroke-width: 1.5; }
+.hover-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; opacity: 0.97; }
+.hover-hora { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+.hover-val { fill: var(--ink); font-family: var(--mono); font-size: 15px; font-weight: 500; }
+.pulse { cursor: crosshair; }
+
 .leyenda {
   display: flex; flex-wrap: wrap; gap: 16px;
   color: var(--muted); font-size: var(--fs-sm);

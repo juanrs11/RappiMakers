@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Point, PerfilHora, Gap } from "../lib/pure";
 import { segmentar } from "../lib/pure";
 import { fmtHora, fmtFecha } from "../lib/time";
@@ -90,16 +90,42 @@ export function PulseChart({
     const resaltarX = resaltar ? { x1: xs(resaltar[0]), x2: xs(resaltar[1]) } : null;
     const cabezalX = cabezal != null ? xs(cabezal) : null;
 
-    return { paths, huecos, bandaPath, yTicks, xTicks, picoXY, resaltarX, cabezalX, innerH };
+    // puntos con coordenadas, para el hover (buscar el más cercano en X)
+    const pts = serie.map(([t, v]) => ({ t, v, x: xs(t), y: ys(v) }));
+
+    return { paths, huecos, bandaPath, yTicks, xTicks, picoXY, resaltarX, cabezalX, innerH, pts };
   }, [serie, pasoMs, desdeMs, hastaMs, gaps, banda, picoTs, resaltar, cabezal]);
+
+  // ---- hover: punto activo bajo el cursor ----
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [hover, setHover] = useState<{ t: number; v: number; x: number; y: number } | null>(null);
+
+  function alMover(e: React.PointerEvent<SVGSVGElement>) {
+    const svg = svgRef.current;
+    if (!svg || plot.pts.length === 0) return;
+    const rect = svg.getBoundingClientRect();
+    // el SVG se estira (preserveAspectRatio none): mapeamos px de pantalla a unidades del viewBox
+    const xView = ((e.clientX - rect.left) / rect.width) * W;
+    // punto más cercano en X
+    let mejor = plot.pts[0];
+    let mejorD = Infinity;
+    for (const p of plot.pts) {
+      const d = Math.abs(p.x - xView);
+      if (d < mejorD) { mejorD = d; mejor = p; }
+    }
+    setHover(mejor);
+  }
 
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${W} ${H}`}
       className="pulse"
       role="img"
       aria-label="Pulso de disponibilidad del rango seleccionado, con huecos sin señal marcados"
       preserveAspectRatio="none"
+      onPointerMove={alMover}
+      onPointerLeave={() => setHover(null)}
     >
       {/* rejilla Y */}
       {plot.yTicks.map((t, i) => (
@@ -159,6 +185,28 @@ export function PulseChart({
       {/* cabezal del modo guardia */}
       {plot.cabezalX != null && (
         <line x1={plot.cabezalX} x2={plot.cabezalX} y1={PAD.top} y2={H - PAD.bottom} className="cabezal" />
+      )}
+
+      {/* hover: línea guía + punto + tooltip con el valor exacto */}
+      {hover && (
+        <g className="hover-g" pointerEvents="none">
+          <line x1={hover.x} x2={hover.x} y1={PAD.top} y2={H - PAD.bottom} className="hover-line" />
+          <circle cx={hover.x} cy={hover.y} r={4.5} className="hover-dot" />
+          {(() => {
+            const bw = 150;
+            const bh = 46;
+            const bx = Math.min(Math.max(hover.x - bw / 2, PAD.left), W - PAD.right - bw);
+            const by = Math.max(hover.y - bh - 12, PAD.top + 2);
+            const valor = new Intl.NumberFormat("es-CO").format(Math.round(hover.v));
+            return (
+              <g transform={`translate(${bx}, ${by})`}>
+                <rect width={bw} height={bh} rx={6} className="hover-box" />
+                <text x={10} y={18} className="hover-hora">{fmtHora(hover.t)}</text>
+                <text x={10} y={36} className="hover-val">{valor}</text>
+              </g>
+            );
+          })()}
+        </g>
       )}
     </svg>
   );
