@@ -13,7 +13,7 @@
 // Config por env (nunca en código): GEMINI_API_KEY, GEMINI_MODEL.
 import type { Contexto, Provider, ToolChoice, ToolName, ToolRun, ToolSpec } from "./types.js";
 
-const DEFAULT_MODEL = "gemini-2.0-flash";
+const DEFAULT_MODEL = "gemini-3.8-flash";
 const TIMEOUT_MS = 8000;
 const MAX_INPUT_CHARS = 2000; // límite de entrada: la pregunta del usuario
 

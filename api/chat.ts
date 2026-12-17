@@ -30,6 +30,82 @@ const MAX_MSG = 500;
 const VENTANA_MOVIL_MIN = 5;
 const DRAIN_MS = VENTANA_MOVIL_MIN * 60 * 1000;
 
+// ---- Gemini (opcional). Si hay GEMINI_API_KEY, el modelo elige tool y redacta;
+// si falla en cualquier punto, caemos al respaldo por reglas (fuente:"respaldo").
+// El modelo NUNCA recibe la serie: solo pregunta + catálogo + resultado agregado.
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+const GEMINI_TIMEOUT_MS = 8000;
+const MAX_INPUT_CHARS = 2000;
+
+// Catálogo de tools para function calling (descripciones que ve el modelo).
+const CATALOGO = [
+  { name: "picoDelDia", descripcion: "Momento y valor del punto más alto del índice de tiendas visibles en un día (excluye vaciados y huecos).", args: { fecha: "fecha YYYY-MM-DD" } },
+  { name: "compararDias", descripcion: "Compara dos fechas y da la diferencia porcentual de nivel entre ambas.", args: { diaA: "primera fecha YYYY-MM-DD", diaB: "segunda fecha YYYY-MM-DD" } },
+  { name: "cobertura", descripcion: "Porcentaje de intervalos con dato esperado (completitud) en un rango.", args: { desde: "inicio ISO", hasta: "fin ISO" } },
+  { name: "resumenRango", descripcion: "KPIs de un rango: pico, promedio, hora del pico y cobertura. Útil para 'qué pasó'.", args: { desde: "inicio ISO", hasta: "fin ISO" } },
+];
+const TOOL_NAMES = new Set(CATALOGO.map((t) => t.name));
+
+async function geminiPost(apiKey: string, body: unknown): Promise<any> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), GEMINI_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(body), signal: ctrl.signal }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// Paso 1: el modelo elige {tool, args} vía function calling. Devuelve null si no eligió.
+async function geminiElegirTool(apiKey: string, pregunta: string, ctx?: { rangoVisible?: Rango }) {
+  const q = pregunta.slice(0, MAX_INPUT_CHARS);
+  const functionDeclarations = CATALOGO.map((t) => ({
+    name: t.name,
+    description: t.descripcion,
+    parameters: {
+      type: "object",
+      properties: Object.fromEntries(Object.entries(t.args).map(([k, d]) => [k, { type: "string", description: d }])),
+      required: Object.keys(t.args),
+    },
+  }));
+  const sys =
+    "Eres el enrutador de Pulso. Elige UNA herramienta para responder la pregunta sobre un índice de tiendas visibles. " +
+    "NUNCA inventes cifras: solo eliges la herramienta y sus argumentos. Fechas YYYY-MM-DD, año 2026, zona America/Bogota (-05:00). " +
+    (ctx?.rangoVisible ? `Rango visible actual: ${ctx.rangoVisible.desde} a ${ctx.rangoVisible.hasta}. ` : "");
+  const data = await geminiPost(apiKey, {
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: [{ role: "user", parts: [{ text: q }] }],
+    tools: [{ functionDeclarations }],
+    toolConfig: { functionCallingConfig: { mode: "ANY" } },
+  });
+  const parts = data?.candidates?.[0]?.content?.parts ?? [];
+  const call = parts.find((p: any) => p.functionCall)?.functionCall;
+  if (!call?.name || !TOOL_NAMES.has(call.name)) return null;
+  return { tool: String(call.name), args: (call.args ?? {}) as Record<string, unknown> };
+}
+
+// Paso 2: el modelo redacta SOLO con el resultado agregado (nunca la serie).
+async function geminiRedactar(apiKey: string, pregunta: string, run: ToolRun): Promise<string> {
+  const q = pregunta.slice(0, MAX_INPUT_CHARS);
+  const prompt =
+    "Redacta en español, en 1-2 frases, la respuesta usando EXCLUSIVAMENTE las cifras de este resultado. " +
+    "No inventes ni recalcules números. Habla de 'índice de tiendas visibles', nunca de 'número de tiendas'.\n" +
+    `Pregunta: ${q}\nHerramienta: ${run.tool}\nResultado: ${JSON.stringify(run.result)}`;
+  const data = await geminiPost(apiKey, {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: 200 },
+  });
+  const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
+  const out = String(text).trim();
+  if (!out) throw new Error("respuesta vacía del modelo");
+  return out;
+}
+
 // ---- datos (empaquetados vía vercel.json functions.includeFiles) ----
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data", "processed");
 const SERIE: Point[] = JSON.parse(readFileSync(path.join(DIR, "series-5m.json"), "utf8"));
@@ -239,7 +315,25 @@ export default async function handler(req: any, res: any) {
   if (message.length > MAX_MSG) { res.statusCode = 400; res.end(JSON.stringify({ error: `Mensaje demasiado largo (máx ${MAX_MSG}).` })); return; }
 
   try {
-    const choice = elegirToolReglas(message, body.contexto);
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    // 1) Elegir tool: con key, intenta el modelo; si falla, reglas.
+    let choice: { tool: string; args: Record<string, unknown> } | null = null;
+    let usandoModelo = false;
+    if (apiKey) {
+      try {
+        choice = await geminiElegirTool(apiKey, message, body.contexto);
+        usandoModelo = choice !== null;
+      } catch {
+        choice = null;
+        usandoModelo = false;
+      }
+    }
+    if (!choice) {
+      choice = elegirToolReglas(message, body.contexto);
+      usandoModelo = false;
+    }
+
     if (!choice) {
       res.statusCode = 200;
       res.end(JSON.stringify({
@@ -248,10 +342,26 @@ export default async function handler(req: any, res: any) {
       } satisfies ChatResponse));
       return;
     }
+
+    // 2) Ejecutar la tool DETERMINISTA (los números salen siempre de aquí).
     const run = ejecutarTool(choice.tool, choice.args);
-    const texto = redactarReglas(run);
+
+    // 3) Redactar: con modelo si lo usamos; si falla, reglas (y marca respaldo).
+    let texto: string;
+    if (usandoModelo && apiKey) {
+      try {
+        texto = await geminiRedactar(apiKey, message, run);
+      } catch {
+        texto = redactarReglas(run);
+        usandoModelo = false;
+      }
+    } else {
+      texto = redactarReglas(run);
+    }
+
     const resp: ChatResponse = {
-      texto, fuente: "respaldo",
+      texto,
+      fuente: usandoModelo ? "modelo" : "respaldo",
       evidencia: [{ tool: run.tool, args: run.args, result: run.result }],
       ...(run.accionVista ? { accionVista: run.accionVista } : {}),
     };
