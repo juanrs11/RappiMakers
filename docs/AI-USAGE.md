@@ -20,4 +20,6 @@
 - Cada especialista calcula/dibuja con las mismas funciones puras, para que dashboard y chat nunca den cifras distintas.
 
 ## Límites y honestidad
-- Hoy se demuestra con el respaldo por reglas (no hay key todavía). La llamada real a Gemini queda cableada y se activa poniendo la key en `.env` y en Vercel.
+- **En producción (URL pública), el chat usa SOLO el respaldo por reglas.** Razón técnica: el runtime serverless de Vercel no resuelve imports con extensión `.ts` hacia `src/`, así que `api/chat.ts` se reescribió como función autocontenida que replica la lógica (mismas funciones puras, mismas tools, misma redacción) sin el proveedor Gemini.
+- El `GeminiProvider` real sigue en `src/ai/` (con function calling, timeout, fallback) y se prueba sin red con `src/ai/chat.test.ts`. Para activarlo en producción hay que inlinear ese proveedor en `api/chat.ts` (mismo patrón que ya se aplicó) y poner `GEMINI_API_KEY` + `GEMINI_MODEL` en Vercel.
+- El respaldo por reglas da exactamente las mismas cifras que el modelo daría (el modelo nunca calcula), así que la demostración es fiel: lo único que cambia con la key es la redacción en lenguaje natural, no los números ni la evidencia.

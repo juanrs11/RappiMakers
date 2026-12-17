@@ -25,7 +25,13 @@
 - [x] Contratos ARCHITECTURE.md
 - [ ] Esqueleto desplegado → **bloqueado: falta autorización de push/deploy**
 - [x] P0 integrado y verde en local (build + typecheck + test:shared + test:chat)
+- [x] Deploy público COMPLETO: frontend + `/api/series` + `/api/chat` → todos 200 en https://rappi-makers-frontend.vercel.app/
+- [x] P0 verificado en URL pública (chat responde pico/comparación con evidencia, fuente y acciónVista)
 - [~] P1: modo guardia hecho; faltan señala-y-pregunta y heatmap
+
+## /api/chat 500 — RESUELTO
+Causa raíz: el runtime serverless de Vercel no resuelve imports relativos con extensión `.ts` hacia `src/`. Fix aplicado: `api/chat.ts` reescrito como función AUTOCONTENIDA (espejo exacto de src/shared/series.ts + src/ai/rulesProvider.ts + tools.ts, sin ningún import a src/). Datos empaquetados vía `vercel.json functions.includeFiles`. Verificado en producción: pico 2026-02-08 = 4.928.356 @ 15:25 con evidencia y acciónVista.
+Nota: esta versión usa SOLO el respaldo por reglas (se quitó el intento de Gemini para eliminar la dependencia de src/ai/). Reconectar Gemini cuando haya key = inline del GeminiProvider en api/chat.ts, mismo patrón.
 - [ ] Entrega
 
 ## Requisitos → evidencia
