@@ -1,49 +1,46 @@
 // GET /api/series?res=5m   -> { metric, resolucion, quality, serie: Point[] }
-// Sirve las series procesadas al frontend. Los JSON se importan como módulos para
-// que Vercel los empaquete dentro del bundle de la función serverless (leer del
-// disco con rutas relativas no es fiable en el entorno serverless).
-// Resoluciones válidas: 1m, 5m, 1h. Default 5m (equilibrio peso/detalle).
-// 10s (1.5 MB) se omite a propósito del bundle de la función.
+// Autocontenida (sin imports a src/). Lee los JSON del disco; vercel.json los
+// empaqueta con la función vía functions.includeFiles.
+// Resoluciones válidas: 1m, 5m, 1h. 10s (1.5 MB) se omite a propósito.
 
-import { METRIC } from "../src/shared/metric.ts";
-import series1m from "../data/processed/series-1m.json" with { type: "json" };
-import series5m from "../data/processed/series-5m.json" with { type: "json" };
-import series1h from "../data/processed/series-1h.json" with { type: "json" };
-import quality from "../data/processed/quality.json" with { type: "json" };
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SERIES: Record<string, unknown> = {
-  "1m": series1m,
-  "5m": series5m,
-  "1h": series1h,
+const DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "data",
+  "processed"
+);
+
+// Etiquetas de la métrica (espejo de src/shared/metric.ts; ver DECISIONS D1).
+const METRIC = {
+  id: "synthetic_monitoring_visible_stores",
+  nombre: "Índice de tiendas visibles",
+  unidad: "índice (ventana móvil 5 min)",
+  nota: "No es el número de tiendas de Rappi ni un conteo de cambios online/offline.",
 };
 
-export default async function handler(req: any, res: any) {
+const VALIDAS = new Set(["1m", "5m", "1h"]);
+
+export default function handler(req: any, res: any) {
   try {
     const url = new URL(req.url, "http://local");
     const resolucion = String(url.searchParams.get("res") ?? "5m");
-    const serie = SERIES[resolucion];
-    if (!serie) {
+    res.setHeader("content-type", "application/json");
+    if (!VALIDAS.has(resolucion)) {
       res.statusCode = 400;
-      res.setHeader("content-type", "application/json");
       res.end(
-        JSON.stringify({
-          error: `Resolución inválida. Usa una de: ${Object.keys(SERIES).join(", ")}`,
-        })
+        JSON.stringify({ error: `Resolución inválida. Usa: ${[...VALIDAS].join(", ")}` })
       );
       return;
     }
-
+    const serie = JSON.parse(readFileSync(path.join(DIR, `series-${resolucion}.json`), "utf8"));
+    const quality = JSON.parse(readFileSync(path.join(DIR, "quality.json"), "utf8"));
     res.statusCode = 200;
-    res.setHeader("content-type", "application/json");
     res.setHeader("cache-control", "public, max-age=300");
-    res.end(
-      JSON.stringify({
-        metric: METRIC,
-        resolucion,
-        quality,
-        serie,
-      })
-    );
+    res.end(JSON.stringify({ metric: METRIC, resolucion, quality, serie }));
   } catch (err) {
     res.statusCode = 500;
     res.setHeader("content-type", "application/json");

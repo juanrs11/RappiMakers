@@ -10,6 +10,10 @@
 // Honestidad (DECISIONS D3): si no hay key, fuente="respaldo". Si el modelo
 // falla, se cae al respaldo y se marca "respaldo". El modelo NUNCA calcula.
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { CATALOGO, ejecutarTool } from "../src/ai/tools.ts";
 import { RulesProvider } from "../src/ai/rulesProvider.ts";
 import { GeminiProvider } from "../src/ai/geminiProvider.ts";
@@ -21,16 +25,19 @@ import type {
   Provider,
 } from "../src/ai/types.ts";
 import { crearSharedTools } from "./_sharedAdapter.ts";
-import serie5m from "../data/processed/series-5m.json" with { type: "json" };
-import quality from "../data/processed/quality.json" with { type: "json" };
 
 const MAX_MSG = 500; // límite de entrada
 
-// Datos embebidos como módulos: Vercel los empaqueta en el bundle de la función
-// (leer del disco con rutas relativas no es fiable en serverless). El chat usa la
-// serie de 5m (agregada, liviana).
-const SERIE = serie5m as unknown as Point[];
-const GAPS: any[] = (quality as any).gaps ?? [];
+// Datos leídos del disco; vercel.json los empaqueta vía functions.includeFiles.
+// El chat usa la serie de 5m (agregada, liviana).
+const DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "data",
+  "processed"
+);
+const SERIE = JSON.parse(readFileSync(path.join(DIR, "series-5m.json"), "utf8")) as Point[];
+const GAPS: any[] = JSON.parse(readFileSync(path.join(DIR, "quality.json"), "utf8")).gaps ?? [];
 
 function leerCuerpo(req: any): Promise<string> {
   if (typeof req.body === "string") return Promise.resolve(req.body);
