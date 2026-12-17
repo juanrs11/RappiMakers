@@ -1,7 +1,7 @@
 # Guion de demo — Pulso
 
 URL: https://rappi-makers-frontend.vercel.app/
-Todo lo de abajo está **verificado contra producción**. Escribe el texto tal cual y verás la respuesta indicada; el dashboard se mueve según "El dashboard hace".
+El copiloto se llama **Centinela**. Todo lo de abajo está **verificado contra producción**. Escribe el texto tal cual y verás la respuesta indicada; el dashboard se mueve según "El dashboard hace".
 
 > **Fuente del chat:** hoy el badge dice **respaldo** (la API gratuita de Gemini está saturada, 503). Las cifras y la evidencia son idénticas con o sin modelo, porque el modelo nunca calcula. Estado real en vivo: **/api/ai-status**.
 

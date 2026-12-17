@@ -62,7 +62,7 @@ export function Copilot({
       requestAnimationFrame(() => listaRef.current?.scrollTo(0, listaRef.current.scrollHeight));
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
-        setError("No pude responder. Revisa la conexión del copiloto e intenta con otra pregunta.");
+        setError("No pude responder. Revisa la conexión de Centinela e intenta con otra pregunta.");
       }
     } finally {
       setCargando(false);
@@ -72,7 +72,7 @@ export function Copilot({
   return (
     <aside className="copilot">
       <header className="copilot-head">
-        <h2>Copiloto</h2>
+        <h2>Centinela</h2>
         <p>Responde con la cifra que usó y mueve el tablero a esa franja.</p>
       </header>
 
@@ -120,7 +120,7 @@ export function Copilot({
         }}
       >
         <label htmlFor="pregunta" className="sr-only">
-          Escribe tu pregunta al copiloto
+          Escribe tu pregunta a Centinela
         </label>
         <input
           id="pregunta"

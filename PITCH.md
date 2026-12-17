@@ -6,12 +6,12 @@ URL: https://rappi-makers-frontend.vercel.app/ · Repo: https://github.com/juanr
 ---
 
 ## Una línea
-Pulso ayuda a operaciones de Rappi a ver cómo respira la disponibilidad de tiendas a lo largo del día, y a preguntarle al dashboard en lenguaje natural sin tener que calcular nada a mano.
+Pulso ayuda a operaciones de Rappi a ver cómo respira la disponibilidad de tiendas a lo largo del día, y a preguntarle al dashboard en lenguaje natural —a través de su copiloto **Centinela**— sin tener que calcular nada a mano.
 
 ---
 
 ## El momento WOW
-Le escribes al copiloto "¿qué pasó el 2026-02-11?" y **el dashboard se mueve solo** a ese día, mientras la respuesta **cita la cifra exacta** que usó y de dónde salió. El modelo no calcula: elige la herramienta, el código da el número, y lo ves como evidencia.
+Le escribes al copiloto **Centinela** "¿qué pasó el 2026-02-11?" y **el dashboard se mueve solo** a ese día, mientras la respuesta **cita la cifra exacta** que usó y de dónde salió. El modelo no calcula: elige la herramienta, el código da el número, y lo ves como evidencia.
 
 ---
 

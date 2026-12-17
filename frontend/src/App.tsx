@@ -93,19 +93,19 @@ export default function App() {
     if (a.tipo === "irADia" && typeof a.payload.fecha === "string") {
       setDiaSel(a.payload.fecha);
       setResaltar(null);
-      setBanner(`El copiloto movió el tablero al ${a.payload.fecha}`);
+      setBanner(`Centinela movió el tablero al ${a.payload.fecha}`);
     } else if (a.tipo === "filtrarRango" && typeof a.payload.desde === "string") {
       const d = new Date(a.payload.desde as string).getTime();
       const h = new Date(a.payload.hasta as string).getTime();
       setDiaSel(partesBogota(d).dia);
       setResaltar([d, h]);
-      setBanner(`El copiloto resaltó ${fmtFechaHora(d)} – ${fmtFechaHora(h)}`);
+      setBanner(`Centinela resaltó ${fmtFechaHora(d)} – ${fmtFechaHora(h)}`);
     } else if (a.tipo === "resaltarAnomalia") {
       const d = new Date(a.payload.inicio as string).getTime();
       const h = d + (Number(a.payload.duracionMin ?? 30) * 60000);
       setDiaSel(partesBogota(d).dia);
       setResaltar([d, h]);
-      setBanner(`El copiloto resaltó una caída desde ${fmtFechaHora(d)}`);
+      setBanner(`Centinela resaltó una caída desde ${fmtFechaHora(d)}`);
     }
   }
 
