@@ -19,13 +19,13 @@
 - **FINAL HANDOFF**: 12:00 (nunca después)
 
 ## Estado
-- [x] Git init (branch main)
+- [x] Git init (branch main) + commit inicial local (ce3628b, 77 archivos, sin CSV crudos ni PDF)
 - [x] Pipeline de datos: 201 archivos, 67.141 puntos, 0 conflictos, rango 01–11 feb
 - [x] Hipótesis ventana móvil 5 min VALIDADA (ver DECISIONS)
-- [ ] Contratos ARCHITECTURE.md
-- [ ] Esqueleto desplegado
-- [ ] P0
-- [ ] P1
+- [x] Contratos ARCHITECTURE.md
+- [ ] Esqueleto desplegado → **bloqueado: falta autorización de push/deploy**
+- [x] P0 integrado y verde en local (build + typecheck + test:shared + test:chat)
+- [~] P1: modo guardia hecho; faltan señala-y-pregunta y heatmap
 - [ ] Entrega
 
 ## Requisitos → evidencia
