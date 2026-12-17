@@ -20,23 +20,24 @@ Le escribes al copiloto "¿qué pasó el 2026-02-11?" y **el dashboard se mueve 
 | Bloque | Tiempo | Qué digo |
 |---|---|---|
 | Problema y usuario | 25 s | "Operaciones mira la disponibilidad de tiendas en tableros que no explican la forma del día ni dejan preguntar. Para comparar dos días hay que exportar y calcular a mano." |
-| Solución y diferencial | 25 s | "Pulso hace tres cosas: dibuja el pulso del día con sus huecos reales, da KPIs honestos, y trae un copiloto que responde moviendo el tablero y citando su cifra. El diferencial: el modelo nunca inventa números." |
-| Demo en vivo | 90 s | Los 5 pasos de abajo. Arranco por el WOW. |
+| Solución y diferencial | 25 s | "Pulso hace tres cosas: dibuja el pulso del día con sus huecos reales y seis indicadores (incluido cuánto se desvía de un día típico), deja ver el valor exacto de cualquier punto al pasar el cursor, y trae un copiloto que responde moviendo el tablero y citando su cifra. El diferencial: el modelo nunca inventa números." |
+| Demo en vivo | 90 s | Los 6 momentos de `docs/DEMO-SCRIPT.md`. Arranco por los indicadores y el hover, y llego pronto al WOW (el chat mueve el tablero). |
 | Cómo usamos IA | 25 s | "El copiloto usa Gemini con function calling para elegir la herramienta y redactar. Si Gemini no está disponible, cae a un respaldo por reglas que da **las mismas cifras**. Hoy corre en respaldo; se ve en vivo en /api/ai-status." |
 | Impacto y datos | 20 s | "Lo más valioso fue entender qué eran los datos: un índice de tiendas visibles en ventana móvil de 5 min, no un conteo de tiendas. Lo validamos con los 201 archivos." |
 | Siguientes pasos | 15 s | "Con más tiempo: reconectar el modelo cuando la cuota lo permita, y añadir heatmap día×hora y señala-y-pregunta." |
 
 ---
 
-## Guion de demo (5 pasos, verificados en producción)
+## Guion de demo (6 momentos, verificados en producción)
 
-1. **`¿Cuál fue el pico del 2026-02-06?`** → "pico 6.184.654 a las 16:00". El tablero salta al 6-feb.
-2. **`dame un resumen del 2026-02-05`** → promedio 3.659.459, pico 6.089.141 @ 15:45, cobertura 100%. Filtra al 5-feb; los KPIs del panel coinciden.
-3. **`compara el 2026-02-05 con el 2026-02-08`** → "el 08 estuvo 25.7% más bajo". Filtra al 8-feb.
-4. **`¿qué pasó el 2026-02-11?`** → cobertura **50.7%** (medio día). El chat no esconde el hueco. ← momento de honestidad.
-5. **`¿cuántas tiendas tiene Rappi?`** → declina y sugiere una pregunta válida. El dato es un índice, no un conteo.
+1. **Indicadores** — abre en `2026-02-09`: KPIs + "vs. día típico" **▲ 8.0% sobre lo normal** (verde).
+2. **Hover** — pasa el cursor por la curva: tooltip con hora y valor exacto de cada punto.
+3. **Chat mueve el tablero (WOW)** — `¿Cuál fue el pico del 2026-02-06?` → "6.184.654 a las 16:00" y el tablero salta al 6-feb.
+4. **Resumen** — `dame un resumen del 2026-02-09` → promedio 3.077.171; los KPIs coinciden.
+5. **Comparar** — `compara el 2026-02-05 con el 2026-02-08` → "25.7% más bajo"; filtra al 8-feb.
+6. **Honestidad** — `¿qué pasó el 2026-02-11?` → cobertura 50.7% (medio día); y `¿cuántas tiendas tiene Rappi?` → declina sin inventar.
 
-(Detalle completo en `docs/DEMO-SCRIPT.md`.)
+Detalle completo, con qué decir en cada paso: **`docs/DEMO-SCRIPT.md`**.
 
 ---
 
@@ -63,11 +64,12 @@ Le escribes al copiloto "¿qué pasó el 2026-02-11?" y **el dashboard se mueve 
 4. **¿Cómo escala?** Las funciones son puras y la serie está agregada; para más datos se mueve el cálculo a un endpoint con la serie en almacenamiento y se cachean los agregados.
 5. **¿Qué harían con una semana más?** Reconectar el modelo de forma estable, heatmap día×hora, señala-y-pregunta (seleccionar un rango y preguntar "¿qué pasó aquí?"), y días gemelos.
 6. **(Clave del reto) ¿Entienden sus datos?** Sí: es un índice de tiendas visibles en ventana móvil de 5 min. Lo dedujimos porque antes de cada corte nocturno el valor cae a ~0 en 5 min, justo como se vacía una suma móvil. Por eso excluimos ese vaciado de promedios y mínimos.
+7. **¿Cómo calculan "vs. día típico" y por qué a veces no aparece?** Comparamos el promedio del día con el nivel normal del mismo día de semana (medianas por hora). Solo lo mostramos si hay al menos dos días de ese tipo en la muestra; jueves, viernes y sábado aparecen una sola vez, así que ahí decimos "día único" en vez de un 0% engañoso.
 
 ---
 
 ## Corte de 60 segundos (si recortan el tiempo)
-"Pulso le deja a operaciones ver el pulso de la disponibilidad y preguntarle al tablero. [Demo paso 1] Escribo 'pico del 6 de febrero' y el tablero salta a ese día citando 6.184.654 a las 16:00. El modelo elige la herramienta; el número lo da el código y se muestra como evidencia. [Demo paso 4] Y si pregunto por un día incompleto, no lo esconde: dice cobertura 50.7%. Honesto con el dato: es un índice de tiendas visibles, no un conteo de tiendas."
+"Pulso le deja a operaciones ver el pulso de la disponibilidad y preguntarle al tablero. Cada día trae indicadores como cuánto se desvía de un día típico, y al pasar el cursor da el valor exacto de cualquier punto. [Demo] Escribo 'pico del 6 de febrero' y el tablero salta a ese día citando 6.184.654 a las 16:00: el modelo elige la herramienta, el número lo da el código y se muestra como evidencia. Y si pregunto por un día incompleto, no lo esconde: dice cobertura 50.7%. Honesto con el dato: es un índice de tiendas visibles, no un conteo de tiendas."
 
 ---
 

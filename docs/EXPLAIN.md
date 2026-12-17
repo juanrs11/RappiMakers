@@ -34,6 +34,8 @@ Dashboard y chatbot calculan con **las mismas funciones puras** de `src/shared/`
 - Abre por defecto en el último día con cobertura ≥60% (no en un día parcial).
 - Copiloto cableado a `POST /api/chat`: muestra respuesta, badge de **fuente**, **evidencia**, y si llega `accionVista` mueve el tablero (irADia/filtrarRango/resaltarAnomalia) con un banner.
 - P1 ya incluido: **modo guardia** (barre el día en ~30 s, play/pausa, 0.5×/1×/2×).
+- **Hover** en la gráfica: tooltip con hora y valor exacto del punto más cercano (no interpola).
+- **6 indicadores**: pico, valle, promedio, hora pico, cobertura y **vs. día típico** (desviación del promedio del día frente a la mediana del mismo día de semana; se oculta con "día único" cuando ese día de semana aparece una sola vez, para no afirmar una comparación inexistente).
 - Las cifras de la UI salen de funciones puras que replican el contrato de `src/shared/` y aplican la exclusión de vaciados.
 
 ## Cómo correr
