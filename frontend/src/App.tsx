@@ -69,10 +69,10 @@ export default function App() {
   }, [guardia, velocidad, desde, hasta, enRango.length]);
 
   function aplicarAccion(a: AccionVista) {
-    if (a.tipo === "irADia" && typeof a.payload.dia === "string") {
-      setDiaSel(a.payload.dia);
+    if (a.tipo === "irADia" && typeof a.payload.fecha === "string") {
+      setDiaSel(a.payload.fecha);
       setResaltar(null);
-      setBanner(`El copiloto movió el tablero al ${a.payload.dia}`);
+      setBanner(`El copiloto movió el tablero al ${a.payload.fecha}`);
     } else if (a.tipo === "filtrarRango" && typeof a.payload.desde === "string") {
       const d = new Date(a.payload.desde as string).getTime();
       const h = new Date(a.payload.hasta as string).getTime();
